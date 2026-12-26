@@ -26,7 +26,11 @@ def log_run(run_name, params, model, X, y, history=None, split_name="val"):
     with mlflow.start_run(run_name=run_name):
         mlflow.log_params(params)
 
-        proba = model.predict(X, verbose=0).ravel()
+        proba_raw = model.predict(X, verbose=0)
+        if proba_raw.ndim == 2 and proba_raw.shape[1] > 1:
+            proba = proba_raw[:, 1]  # proba classe positive (malin=1)
+        else:
+            proba = proba_raw.ravel()
         pred = (proba >= 0.5).astype(int)
 
         mlflow.log_metrics({
