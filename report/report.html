@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic du cancer du sein par réseau de neurones artificiels</title>
+<style>
+  :root {
+    --ink: #111827;
+    --muted: #5b6575;
+    --line: #d8dee7;
+    --line-soft: #e8edf3;
+    --navy: #17324d;
+    --navy-dark: #0e2338;
+    --blue: #1f5fbf;
+    --teal: #0f766e;
+    --red: #b42318;
+    --amber: #b45309;
+    --soft: #f5f8fb;
+    --sans: "Carlito", "Adwaita Sans", "Liberation Sans", sans-serif;
+    --serif: "Caladea", "C059", "Bitstream Charter", "Liberation Serif", serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 10.2pt;
+    line-height: 1.5;
+    color: var(--ink);
+    background: #fff;
+  }
+
+  p { margin: 0 0 6px; text-align: justify; hyphens: auto; }
+
+  a { color: var(--blue); text-decoration: none; }
+
+  sup { font-size: 0.72em; line-height: 0; }
+
+  i, em { font-style: italic; }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    min-height: 255mm;
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+    padding-top: 1mm;
+  }
+
+  .top-rule {
+    height: 3px;
+    background: linear-gradient(90deg, var(--navy) 0 52%, var(--blue) 52% 77%, var(--teal) 77% 100%);
+    margin-bottom: 7px;
+  }
+
+  .journal-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--sans);
+    font-size: 7.7pt;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: 27pt;
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+    text-align: center;
+    color: var(--navy-dark);
+    margin: 17mm auto 8px;
+    max-width: 166mm;
+    font-weight: 700;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 12.4pt;
+    color: var(--muted);
+    margin: 0 auto 15px;
+    max-width: 176mm;
+    line-height: 1.35;
+  }
+
+  .authors {
+    max-width: 172mm;
+    margin: 0 auto 7px;
+    font-size: 10.3pt;
+  }
+
+  .author-row {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 2px 0;
+  }
+
+  .author { white-space: nowrap; }
+
+  .affiliation {
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 8.9pt;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .affiliation strong { color: var(--navy); font-weight: 700; }
+
+  .abstract {
+    border-top: 2px solid var(--navy);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 4mm 9px;
+    margin-top: 8px;
+  }
+
+  .abstract .label,
+  .verify h4,
+  .toc h4 {
+    font-family: var(--sans);
+    font-size: 7.9pt;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--navy);
+    margin: 0 0 4px;
+  }
+
+  .abstract p {
+    font-size: 10.2pt;
+    line-height: 1.52;
+    margin: 0 0 5px;
+  }
+
+  .keywords {
+    font-size: 8.9pt;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .keywords strong { color: var(--navy); font-family: var(--sans); font-size: 8.1pt; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 13px 0 12px;
+  }
+
+  .kpi {
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--navy);
+    padding: 8px 9px 7px;
+    background: #fbfcfd;
+  }
+
+  .kpi.accent-blue { border-top-color: var(--blue); }
+  .kpi.accent-teal { border-top-color: var(--teal); }
+  .kpi.accent-red { border-top-color: var(--red); }
+
+  .kpi .val {
+    font-size: 15.5pt;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--navy-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi .lab {
+    font-family: var(--sans);
+    font-size: 7.4pt;
+    line-height: 1.32;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .cover-bottom {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+    display: grid;
+    grid-template-columns: 1.35fr 0.9fr;
+    gap: 18px;
+  }
+
+  .toc ol {
+    columns: 2;
+    column-gap: 16px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 8.7pt;
+    line-height: 1.45;
+  }
+
+  .toc li { break-inside: avoid; }
+
+  .toc .tnum {
+    display: inline-block;
+    width: 15px;
+    color: var(--blue);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .verify p {
+    margin: 0;
+    font-size: 8.6pt;
+    line-height: 1.4;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  /* ---------- Main sections ---------- */
+  .sec { margin-top: 7.5mm; }
+
+  .sec:first-child { margin-top: 0; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 14.8pt;
+    line-height: 1.2;
+    color: var(--navy);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 3px;
+    margin: 0 0 7px;
+    break-after: avoid;
+  }
+
+  h2 .num {
+    color: var(--blue);
+    margin-right: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h3 {
+    font-family: var(--serif);
+    font-size: 11.3pt;
+    line-height: 1.25;
+    color: var(--navy-dark);
+    margin: 11px 0 4px;
+    break-after: avoid;
+  }
+
+  h3 .num {
+    color: var(--muted);
+    font-weight: 400;
+    margin-right: 4px;
+  }
+
+  .lead { font-size: 10.6pt; }
+
+  ul, ol { margin: 4px 0 7px 0; padding-left: 18px; }
+  li { margin: 2px 0; text-align: justify; }
+
+  /* ---------- Callouts ---------- */
+  .callout {
+    border-left: 3px solid var(--blue);
+    background: #f4f8fd;
+    padding: 7px 11px 6px;
+    margin: 8px 0 9px;
+    break-inside: avoid;
+    font-size: 9.5pt;
+    line-height: 1.44;
+  }
+
+  .callout p { margin: 0 0 3px; text-align: left; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .callout .ct {
+    font-family: var(--sans);
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 2px;
+  }
+
+  .callout.ok { border-left-color: var(--teal); background: #f2faf8; }
+  .callout.ok .ct { color: var(--teal); }
+  .callout.warn { border-left-color: var(--amber); background: #fdf9f1; }
+  .callout.warn .ct { color: var(--amber); }
+
+  /* ---------- Figures & tables ---------- */
+  figure {
+    margin: 8px 0 10px;
+    break-inside: avoid;
+  }
+
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  figure.narrow img {
+    width: 80%;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+
+  figcaption, .table-caption {
+    font-size: 8.6pt;
+    line-height: 1.38;
+    color: var(--muted);
+    margin-top: 5px;
+    text-align: justify;
+  }
+
+  .fig-label, .table-caption .tab-label {
+    color: var(--navy);
+    font-weight: 700;
+  }
+
+  .table-wrap {
+    margin: 8px 0 10px;
+    break-inside: avoid;
+  }
+
+  .table-caption { margin: 0 0 4px; }
+
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.1pt;
+    line-height: 1.32;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.data th {
+    font-family: var(--sans);
+    font-size: 7.9pt;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+    color: var(--navy);
+    background: #eff4f9;
+    padding: 5px 8px;
+    border-top: 1.5px solid var(--navy);
+    border-bottom: 1px solid #c5d0dc;
+    text-align: left;
+    vertical-align: bottom;
+  }
+
+  table.data td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+
+  table.data tr:last-child td { border-bottom: 1.2px solid #9aa8b8; }
+
+  table.data td.num, table.data th.num { text-align: right; white-space: nowrap; }
+  table.data td.c, table.data th.c { text-align: center; }
+  table.data tr.subtotal td { font-weight: 700; background: #fafbfd; }
+  table.data strong { color: var(--navy-dark); }
+
+  .table-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    break-inside: avoid;
+    margin: 8px 0 10px;
+  }
+
+  .table-pair .table-wrap { margin: 0; }
+  .pair-caption { margin-top: 4px; }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--sans);
+    font-size: 7.1pt;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .pill.ok { color: #0b5d56; background: #dff4f0; }
+  .pill.blue { color: #1a4a91; background: #e5effc; }
+  .pill.warn { color: #8a4a05; background: #fcefd9; }
+
+  /* ---------- Equations ---------- */
+  .eq {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+    break-inside: avoid;
+    font-size: 10.7pt;
+  }
+
+  .eq .body { flex: 1; text-align: center; }
+  .eq .no { width: 28px; text-align: right; color: var(--muted); font-size: 9.4pt; }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.06;
+    margin: 0 2px;
+    font-size: 0.95em;
+  }
+
+  .frac .top { border-bottom: 1px solid currentColor; padding: 0 4px 1px; }
+  .frac .bot { padding: 1px 4px 0; }
+
+  /* ---------- Architecture diagram ---------- */
+  .arch {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin: 9px 0 8px;
+    break-inside: avoid;
+  }
+
+  .arch .node {
+    flex: 1;
+    border: 1px solid #cfd8e3;
+    border-top: 2.5px solid var(--navy);
+    padding: 7px 9px;
+    background: #fbfcfe;
+  }
+
+  .arch .node.hidden { border-top-color: var(--blue); background: #f4f8ff; }
+  .arch .node.out { border-top-color: var(--teal); }
+
+  .arch .lbl {
+    font-family: var(--sans);
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .arch .main {
+    font-size: 10.6pt;
+    font-weight: 700;
+    color: var(--navy-dark);
+    line-height: 1.25;
+    margin-top: 2px;
+  }
+
+  .arch .sub {
+    font-size: 8.4pt;
+    color: var(--muted);
+    line-height: 1.25;
+    margin-top: 1px;
+  }
+
+  .arch .arr {
+    display: flex;
+    align-items: center;
+    color: #8ca0b5;
+    font-size: 15pt;
+  }
+
+  /* ---------- References ---------- */
+  .refs { list-style: none; padding: 0; margin: 4px 0 0; counter-reset: ref; }
+  .refs li {
+    position: relative;
+    padding-left: 24px;
+    margin: 0 0 5px;
+    font-size: 9.3pt;
+    line-height: 1.38;
+    text-align: left;
+  }
+  .refs li::before {
+    counter-increment: ref;
+    content: "[" counter(ref) "]";
+    position: absolute;
+    left: 0;
+    color: var(--navy);
+    font-weight: 700;
+    font-family: var(--sans);
+    font-size: 8.8pt;
+  }
+
+  /* ---------- Code ---------- */
+  pre.code {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.8pt;
+    line-height: 1.42;
+    background: #f6f8fa;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--navy);
+    padding: 8px 10px;
+    margin: 6px 0 9px;
+    overflow: hidden;
+    white-space: pre-wrap;
+    break-inside: avoid;
+    color: #1f2937;
+  }
+
+  code {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 0.9em;
+    background: #f3f5f8;
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+
+  .small { font-size: 9pt; line-height: 1.4; color: var(--muted); }
+  .nowrap { white-space: nowrap; }
+  .keep { break-inside: avoid; }
+  .page-break { break-before: page; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 : COVER ============================== -->
+<header class="cover">
+  <div class="top-rule"></div>
+  <div class="journal-line">
+    <span>Rapport de projet</span>
+    <span>Machine Learning Avancée</span>
+    <span>29 décembre 2026</span>
+  </div>
+
+  <h1>Diagnostic du cancer du sein par réseau de neurones artificiels</h1>
+  <p class="subtitle">Étude reproductible sur le jeu de données Wisconsin Diagnostic Breast Cancer (WDBC)</p>
+
+  <div class="authors">
+    <div class="author-row">
+      <span class="author">Ahmed Ben Maghzouz</span>
+      <span class="author">Ameen Ichawi</span>
+      <span class="author">Chaima Dahdouh</span>
+      <span class="author">Jihed Ramedi</span>
+    </div>
+    <div class="author-row">
+      <span class="author">Naima Hadwej</span>
+      <span class="author">Marouen Nouaigui</span>
+      <span class="author">Rim Slama</span>
+    </div>
+  </div>
+  <div class="affiliation">
+    Module : <strong>Machine Learning Avancée</strong> &nbsp;·&nbsp; Encadrant : <strong>ABDERAHMEN BEN AROUS</strong>
+  </div>
+
+  <section class="abstract">
+    <div class="label">Résumé</div>
+    <p>
+      Ce rapport évalue un perceptron multicouche compact pour la classification binaire de tumeurs mammaires
+      à partir des 30 variables normalisées du jeu WDBC. Le modèle de référence — 30 entrées, 15 neurones
+      sigmoïdes, 2 sorties softmax, soit 497 paramètres — atteint <strong>98,84 % d’exactitude sur le test</strong>
+      (85 cas sur 86), sans faux positif et avec un seul faux négatif. Le suivi MLflow contient
+      <strong>39 exécutions terminées</strong> : 38 configurations uniques et un réentraînement du meilleur réglage.
+      La base ne journalise que les métriques de validation ; les métriques de test ont donc été recalculées
+      directement à partir des 39 modèles sauvegardés, avec un écart maximal nul sur les métriques de validation.
+      Sur la grille explorée, l’exactitude de validation varie de 89,47 % à 100,00 % et celle de test de
+      93,01 % à 100,00 %. La validation croisée comparant quatre classifieurs ne montre pas de gain net du réseau
+      par rapport à la régression logistique (97,60 % contre 97,89 %). Ces résultats sont solides sur ce banc
+      d’essai, mais ne permettent pas de conclure à une aptitude clinique.
+    </p>
+    <div class="keywords">
+      <strong>Mots-clés</strong> cancer du sein · perceptron multicouche · WDBC · MLflow · reproductibilité · validation croisée
+    </div>
+  </section>
+
+  <div class="kpi-grid">
+    <div class="kpi accent-blue">
+      <div class="val">98,84 %</div>
+      <div class="lab">Exactitude test<br>85 / 86 cas</div>
+    </div>
+    <div class="kpi accent-red">
+      <div class="val">0 FP · 1 FN</div>
+      <div class="lab">Matrice de confusion<br>classe maligne positive</div>
+    </div>
+    <div class="kpi accent-teal">
+      <div class="val">39 runs</div>
+      <div class="lab">MLflow · 38 configs<br>+ 1 réentraînement</div>
+    </div>
+    <div class="kpi">
+      <div class="val">0,000</div>
+      <div class="lab">Écart validation<br>recalcul vs base</div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="toc">
+      <h4>Sommaire</h4>
+      <ol>
+        <li><span class="tnum">1</span>Introduction et objectifs</li>
+        <li><span class="tnum">2</span>Données et prétraitement</li>
+        <li><span class="tnum">3</span>Modèle et protocole d’évaluation</li>
+        <li><span class="tnum">4</span>Résultats du modèle de référence</li>
+        <li><span class="tnum">5</span>Hyperparamètres et suivi MLflow</li>
+        <li><span class="tnum">6</span>Comparaison avec d’autres modèles</li>
+        <li><span class="tnum">7</span>Discussion et limites</li>
+        <li><span class="tnum">8</span>Conclusion</li>
+        <li><span class="tnum">·</span>Références</li>
+        <li><span class="tnum">·</span>Annexes A et B</li>
+      </ol>
+    </div>
+    <div class="verify">
+      <h4>Traçabilité</h4>
+      <p>
+        Toutes les valeurs ont été confrontées à la base <code>mlflow.db</code>, aux notebooks et aux
+        39 modèles <code>.keras</code>. Les figures et metrics de ce rapport sont régénérés par
+        <code>report/build_assets.py</code>.
+      </p>
+    </div>
+  </div>
+</header>
+
+<!-- ============================== 1 INTRODUCTION ============================== -->
+<section class="sec">
+  <h2><span class="num">1</span>Introduction et objectifs</h2>
+  <p class="lead">
+    Le cancer du sein est l’un des cancers les plus fréquemment diagnostiqués dans le monde. La cytoponction
+    à l’aiguille fine permet de prélever une masse suspecte de façon peu invasive, mais la lecture des cellules
+    demande une expertise. Un classifieur fondé sur des mesures morphologiques des noyaux pourrait aider ce
+    jugement, sans le remplacer.
+  </p>
+  <p>
+    Le jeu de données Wisconsin Diagnostic Breast Cancer (WDBC) [1] fournit 569 échantillons décrits par
+    30 variables réelles issues de dix caractéristiques nucléaires. Le notebook de projet reprend la méthodologie
+    d’un article de référence [2] : un réseau à une seule couche cachée de 15 neurones sigmoïdes, entraîné
+    pendant 26 époques avec une descente de gradient stochastique par mini-lots. Cet article revendique
+    environ 98,8 % d’exactitude sur WDBC.
+  </p>
+  <p>Ce travail poursuit quatre objectifs :</p>
+  <ol>
+    <li><strong>Reproduire et évaluer</strong> le modèle de référence sur un découpage bloqué, en distinguant
+      clairement validation et test.</li>
+    <li><strong>Mesurer la sensibilité</strong> du réseau à la taille de la couche cachée, au découpage des
+      données et au taux d’apprentissage.</li>
+    <li><strong>Comparer</strong> le réseau à des classifieurs classiques — régression logistique, SVM et
+      forêt aléatoire — par validation croisée.</li>
+    <li><strong>Auditer la traçabilité</strong> : vérifier ce que MLflow contient réellement, recalculer les
+      métriques manquantes à partir des modèles sauvegardés et signaler les limites de l’interprétation.</li>
+  </ol>
+  <div class="callout">
+    <div class="ct">Démarche de vérification</div>
+    <p>
+      Aucune valeur de ce rapport n’est reprise sans contrôle. Les 39 modèles Keras sauvegardés ont été
+      rechargés et évalués sur les découpages exacts du notebook ; leurs métriques de validation coïncident
+      avec la base MLflow au bit près. Les métriques de test, absentes de la base, sont issues de cette
+      réévaluation et non d’un chiffre déclaré.
+    </p>
+  </div>
+</section>
+
+<!-- ============================== 2 DONNÉES ============================== -->
+<section class="sec">
+  <h2><span class="num">2</span>Données et prétraitement</h2>
+  <p>
+    Le fichier <code>wdbc.data</code> contient 569 échantillons, chacun avec un identifiant, un diagnostic
+    (<code>M</code> malin ou <code>B</code> bénin) et 30 variables réelles. Ces variables décrivent les noyaux
+    cellulaires dans des images numérisées : dix mesures (rayon, texture, périmètre, aire, compacité,
+    concavité, points concaves, symétrie, dimension fractale, etc.), chacune résumée par sa moyenne, son
+    erreur standard et sa pire valeur. La copie <code>load_breast_cancer</code> de scikit-learn [3] est
+    identique au fichier brut UCI ; elle a été utilisée pour les calculs de ce rapport.
+  </p>
+
+  <h3><span class="num">2.1</span>Répartition des classes et découpage</h3>
+  <p>
+    On compte 357 cas bénins (62,7 %) et 212 cas malins (37,3 %). Le déséquilibre est modéré : l’exactitude
+    doit être lue avec la précision, le rappel et le score F1. Le découpage stratifié avec
+    <code>random_state = 42</code> conduit à 398 observations d’entraînement, 85 de validation et 86 de test
+    (tableau 1). La classe maligne est la classe positive : un faux négatif est un cancer classé bénin.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 1.</span> Découpage 70/15/15 utilisé par le modèle de référence (stratifié, graine 42).</div>
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Ensemble</th>
+          <th class="num">Part</th>
+          <th class="num">Échantillons</th>
+          <th class="num">Bénins / malins</th>
+          <th>Rôle</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Entraînement</td><td class="num">70 %</td><td class="num">398</td><td class="num">250 / 148</td><td>Ajuster les poids et le standardiseur</td></tr>
+        <tr><td>Validation</td><td class="num">15 %</td><td class="num">85</td><td class="num">53 / 32</td><td>Suivre l’entraînement et sélectionner</td></tr>
+        <tr><td>Test</td><td class="num">15 %</td><td class="num">86</td><td class="num">54 / 32</td><td>Évaluation finale unique</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure>
+    <img src="figures/fig1_dataset.png" alt="Répartition des classes et variables les plus corrélées">
+    <figcaption>
+      <span class="fig-label">Figure 1.</span> (a) Répartition des classes : 357 bénins, 212 malins.
+      (b) Six variables les plus corrélées au diagnostic malin (coefficient <i>r</i> de Pearson).
+      Source : WDBC ; calculs reproduits dans <code>report/build_assets.py</code>.
+    </figcaption>
+  </figure>
+
+  <h3><span class="num">2.2</span>Distribution et colinéarité</h3>
+  <p>
+    Les tumeurs malignes présentent en général des valeurs plus élevées de taille et de concavité. Les
+    corrélations les plus fortes avec le diagnostic malin concernent les pires points concaves
+    (<i>r</i> = 0,79), le pire périmètre (0,78), les points concaves moyens (0,78) et le pire rayon (0,78).
+    Les classes se chevauchent néanmoins sur chaque variable prise séparément, d’où l’intérêt de les combiner.
+  </p>
+  <p>
+    Le rayon, le périmètre et l’aire sont presque redondants : <i>r</i> = 0,998 entre rayon et périmètre moyens,
+    et <i>r</i> = 0,987 entre rayon et aire moyens. Cette colinéarité, attendue géométriquement, rend les poids
+    individuels difficiles à interpréter et justifie la standardisation.
+  </p>
+
+  <h3><span class="num">2.3</span>Prétraitement</h3>
+  <ul>
+    <li>L’identifiant est écarté et le diagnostic est codé <code>M = 1</code>, <code>B = 0</code>.</li>
+    <li>Le découpage est stratifié avec une graine fixe (<code>random_state = 42</code>).</li>
+    <li>Les variables sont centrées et réduites : <i>x</i>′ = (<i>x</i> − μ) / <i>s</i>, où μ et <i>s</i> sont
+      calculés sur l’ensemble d’entraînement uniquement, puis appliqués à la validation et au test. Aucune
+      information de validation ou de test ne fuit dans l’ajustement du standardiseur.</li>
+    <li>Aucune sélection de variables, aucun suréchantillonnage et aucune augmentation de données ne sont
+      appliqués.</li>
+  </ul>
+</section>
+
+<!-- ============================== 3 MODÈLE ============================== -->
+<section class="sec">
+  <h2><span class="num">3</span>Modèle et protocole d’évaluation</h2>
+
+  <h3><span class="num">3.1</span>Architecture et propagation avant</h3>
+  <p>
+    Pour un vecteur normalisé <i>x</i> ∈ ℝ<sup>30</sup>, la couche cachée calcule
+  </p>
+  <div class="eq">
+    <div class="body">
+      <i>h</i> = σ(<i>W</i><sub>1</sub><i>x</i> + <i>b</i><sub>1</sub>),
+      &nbsp;&nbsp; σ(<i>z</i>) =
+      <span class="frac"><span class="top">1</span><span class="bot">1 + e<sup>−<i>z</i></sup></span></span>,
+    </div>
+    <div class="no">(1)</div>
+  </div>
+  <p>
+    où <i>W</i><sub>1</sub> ∈ ℝ<sup>15×30</sup> et <i>b</i><sub>1</sub> ∈ ℝ<sup>15</sup>. La couche de sortie
+    produit deux logits puis une distribution softmax :
+  </p>
+  <div class="eq">
+    <div class="body">
+      <i>z</i> = <i>W</i><sub>2</sub><i>h</i> + <i>b</i><sub>2</sub>,
+      &nbsp;&nbsp; <i>p<sub>k</sub></i> =
+      <span class="frac"><span class="top">e<sup><i>z<sub>k</sub></i></sup></span><span class="bot">e<sup><i>z</i><sub>0</sub></sup> + e<sup><i>z</i><sub>1</sub></sup></span></span>,
+      &nbsp;&nbsp; <i>k</i> ∈ {0, 1}.
+    </div>
+    <div class="no">(2)</div>
+  </div>
+
+  <div class="arch">
+    <div class="node">
+      <div class="lbl">Entrée</div>
+      <div class="main">30 variables</div>
+      <div class="sub">centrées-réduites</div>
+    </div>
+    <div class="arr">→</div>
+    <div class="node hidden">
+      <div class="lbl">Couche cachée</div>
+      <div class="main">15 neurones σ</div>
+      <div class="sub">30 × 15 + 15 = 465 paramètres</div>
+    </div>
+    <div class="arr">→</div>
+    <div class="node out">
+      <div class="lbl">Sortie</div>
+      <div class="main">2 classes softmax</div>
+      <div class="sub">15 × 2 + 2 = 32 paramètres</div>
+    </div>
+  </div>
+  <p class="small" style="text-align:center; margin-bottom:8px;">
+    Total : 497 paramètres entraînables. Classe 0 = bénin, classe 1 = malin.
+  </p>
+
+  <h3><span class="num">3.2</span>Fonction de perte et apprentissage</h3>
+  <p>
+    L’entraînement minimise l’entropie croisée catégorielle (sparse), moyenne de l’opposé du logarithme de
+    la probabilité attribuée à la vraie classe :
+  </p>
+  <div class="eq">
+    <div class="body">
+      <i>L</i> = −
+      <span class="frac"><span class="top">1</span><span class="bot"><i>N</i></span></span>
+      ∑<sub><i>i</i>=1</sub><sup><i>N</i></sup> log <i>p</i><sub><i>i</i>, <i>y<sub>i</sub></i></sub>.
+    </div>
+    <div class="no">(3)</div>
+  </div>
+  <p>
+    La descente de gradient stochastique (SGD) par mini-lots met à jour chaque poids selon
+    <i>w</i> ← <i>w</i> − η ∂<i>L</i>/∂<i>w</i>, avec η le taux d’apprentissage, sans momentum. Les gradients
+    sont calculés par rétropropagation. Une époque correspond à un passage complet sur les données
+    d’entraînement. Le tableau 2 résume la configuration.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 2.</span> Configuration du réseau et protocole d’entraînement.</div>
+    <table class="data">
+      <thead>
+        <tr><th>Composant</th><th>Réglage</th><th>Composant</th><th>Réglage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Entrée</td><td>30 variables normalisées</td><td>Perte</td><td>Entropie croisée catégorielle</td></tr>
+        <tr><td>Couche cachée</td><td>15 neurones, sigmoïde (465 paramètres)</td><td>Optimiseur</td><td>SGD, taux 0,1, sans momentum</td></tr>
+        <tr><td>Couche de sortie</td><td>2 neurones, softmax (32 paramètres)</td><td>Époques / lot</td><td>26 / 16</td></tr>
+        <tr><td>Paramètres totaux</td><td>497</td><td>Outils</td><td>Python, TensorFlow/Keras, scikit-learn, MLflow</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="num">3.3</span>Métriques d’évaluation</h3>
+  <p>
+    Les métriques sont calculées au seuil 0,5 sur la probabilité de la classe maligne ; l’AUC ROC est
+    indépendante du seuil. Le tableau 3 rappelle leur définition, avec VP, VN, FP et FN les vrais et faux
+    positifs et négatifs.
+  </p>
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 3.</span> Métriques utilisées et signification dans un contexte de dépistage.</div>
+    <table class="data">
+      <thead>
+        <tr><th>Métrique</th><th>Définition</th><th>Signification ici</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Exactitude</td><td>(VP + VN) / total</td><td>Part des diagnostics corrects</td></tr>
+        <tr><td>Précision</td><td>VP / (VP + FP)</td><td>Part des alertes malignes justes</td></tr>
+        <tr><td>Rappel (sensibilité)</td><td>VP / (VP + FN)</td><td>Part des cancers détectés</td></tr>
+        <tr><td>Score F1</td><td>2 P R / (P + R)</td><td>Équilibre précision et rappel</td></tr>
+        <tr><td>AUC ROC</td><td>Aire sous la courbe ROC</td><td>Qualité du classement, tous seuils</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="num">3.4</span>Traçabilité MLflow et audit des modèles sauvegardés</h3>
+  <p>
+    Les expériences sont enregistrées dans l’expérience <code>ANN_Breast_Cancer_WDBC</code> d’une base SQLite
+    locale <code>mlflow.db</code>, stockée dans un entrepôt d’artefacts local. Le module
+    <code>src/tracking.py</code> journalise les paramètres, cinq métriques de validation
+    (<code>val_accuracy</code>, <code>val_precision</code>, <code>val_recall</code>, <code>val_f1</code>,
+    <code>val_auc</code>), trois figures (matrice de confusion, courbe ROC, courbe de perte) et le modèle
+    <code>.keras</code>. Les métriques de test sont affichées par le notebook mais ne sont pas journalisées.
+  </p>
+  <p>
+    Pour reconstituer ces métriques, chaque modèle sauvegardé a été rechargé et son inférence refaite en NumPy
+    sur le découpage exact de son run, avec le standardiseur ajusté sur l’entraînement seul. La concordance
+    avec les cinq métriques de validation de MLflow est parfaite sur les 39 runs (écart maximal
+    <strong>0,000</strong>), ce qui valide la chaîne de réévaluation.
+  </p>
+</section>
+
+<!-- ============================== 4 RÉSULTATS ============================== -->
+<section class="sec">
+  <h2><span class="num">4</span>Résultats du modèle de référence</h2>
+
+  <h3><span class="num">4.1</span>Dynamique d’apprentissage</h3>
+  <p>
+    Le modèle de référence correspond au run <code>n=15_lr=0.1_split=70-15-15</code>. Les deux pertes
+    chutent rapidement pendant les cinq premières époques, puis se stabilisent (figure 2). À l’époque 26,
+    le recalcul sur les poids sauvegardés donne une perte d’entraînement de 0,066, une perte de validation
+    de 0,074, et des exactitudes de <strong>98,49 %</strong> en entraînement (392 cas sur 398) et
+    <strong>97,65 %</strong> en validation (83 cas sur 85). L’écart entre entraînement et validation reste
+    faible : rien n’indique de surapprentissage marqué sur ce découpage.
+  </p>
+
+  <figure>
+    <img src="figures/fig5_loss_curve.png" alt="Courbe de perte du modèle de référence">
+    <figcaption>
+      <span class="fig-label">Figure 2.</span> Courbe de perte du run de référence (n = 15, taux 0,1,
+      découpage 70/15/15), extraite de l’artefact MLflow <code>loss_curve.png</code>. Les pertes recalculées
+      sur les poids sauvegardés valent 0,066 (entraînement) et 0,074 (validation) à l’époque 26.
+    </figcaption>
+  </figure>
+
+  <h3><span class="num">4.2</span>Performance sur l’ensemble de test</h3>
+  <p>
+    Sur les 86 cas de test, le modèle prédit correctement 85 observations, soit <strong>98,84 %</strong>
+    d’exactitude. La matrice de confusion ne contient aucun faux positif, un seul faux négatif, 54 vrais
+    négatifs et 31 vrais positifs. La précision vaut 1,000, le rappel 0,9688, le score F1 0,9841 et l’AUC
+    ROC 0,9994 (figure 3, tableau 4).
+  </p>
+
+  <figure>
+    <img src="figures/fig4_confusion_roc.png" alt="Matrice de confusion et courbe ROC sur le test">
+    <figcaption>
+      <span class="fig-label">Figure 3.</span> (a) Matrice de confusion sur les 86 cas de test
+      (54 bénins, 32 malins). Le faux négatif est encadré en rouge. (b) Courbe ROC correspondante ; le point
+      rouge marque le seuil 0,5 (FPR = 0, TPR = 0,969, AUC = 0,9994).
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 4.</span> Rapport de classification du modèle de référence sur le test (seuil 0,5).</div>
+    <table class="data">
+      <thead>
+        <tr><th>Classe</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">Score F1</th><th class="num">Effectif</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Bénigne</td><td class="num">0,982</td><td class="num">1,000</td><td class="num">0,991</td><td class="num">54</td></tr>
+        <tr><td>Maligne</td><td class="num">1,000</td><td class="num">0,969</td><td class="num">0,984</td><td class="num">32</td></tr>
+        <tr><td>Moyenne macro</td><td class="num">0,991</td><td class="num">0,984</td><td class="num">0,987</td><td class="num">86</td></tr>
+        <tr class="subtotal"><td>Moyenne pondérée</td><td class="num">0,989</td><td class="num">0,988</td><td class="num">0,988</td><td class="num">86</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    La seule erreur est un faux négatif : une tumeur maligne classée bénigne. En diagnostic, c’est
+    généralement l’erreur la plus grave. L’intervalle de confiance de Wilson à 95 %, calculé pour ce rapport,
+    va de <strong>93,70 % à 99,79 %</strong> pour l’exactitude et de <strong>84,26 % à 99,45 %</strong> pour le
+    rappel de la classe maligne. Avec seulement 86 cas de test, un cas change l’exactitude d’environ
+    1,16 point : ces intervalles larges doivent tempérer l’apparente précision du chiffre.
+  </p>
+  <div class="callout ok">
+    <div class="ct">Constat vérifié</div>
+    <p>
+      Les 98,84 % d’exactitude test sont retrouvés exactement à partir des poids du modèle sauvegardé. Ce
+      chiffre n’est pas stocké dans MLflow : il s’agit d’une évaluation post hoc sur le découpage fixe,
+      cohérente avec le rapport de classification du notebook.
+    </p>
+  </div>
+</section>
+
+<!-- ============================== 5 HYPERPARAMÈTRES & MLFLOW ============================== -->
+<section class="sec">
+  <h2><span class="num">5</span>Exploration des hyperparamètres et suivi MLflow</h2>
+
+  <h3><span class="num">5.1</span>Dispositif expérimental</h3>
+  <p>
+    Le notebook construit une grille de 40 combinaisons avant dédoublonnage : cinq tailles de couche
+    cachée (5, 10, 15, 20, 30) au découpage 70/15/15, une grille de 30 combinaisons
+    (6 taux d’apprentissage × 5 découpages) à 15 neurones, et cinq tailles de couche au découpage
+    60/20/20. Deux combinaisons sont communes aux balayages, d’où <strong>38 configurations uniques</strong>.
+    Le notebook sélectionne ensuite le meilleur réglage selon l’exactitude de validation, départage les
+    ex æquo par l’exactitude de test, puis réentraîne ce réglage et le journalise une nouvelle fois :
+    la base contient donc <strong>39 runs terminés</strong>.
+  </p>
+  <p>
+    Chaque run contient 5 métriques de validation, soit 195 lignes de métriques, ainsi que trois figures
+    et un modèle <code>.keras</code> (39 modèles, 39 matrices de confusion, 39 courbes ROC et 39 courbes de
+    perte). Aucune métrique de test ni aucun tag ne figure dans la base. Le tableau 5 synthétise l’audit.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 5.</span> Ce que contient réellement l’entrepôt MLflow et résultat de la réévaluation.</div>
+    <table class="data">
+      <thead>
+        <tr><th>Élément audité</th><th>Constat vérifié</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Runs terminés</td><td>39 : 38 configurations uniques + 1 réentraînement du meilleur réglage</td><td><span class="pill ok">Vérifié</span></td></tr>
+        <tr><td>Métriques journalisées</td><td>Validation uniquement : exactitude, précision, rappel, F1, AUC (39 × 5 = 195)</td><td><span class="pill ok">Vérifié</span></td></tr>
+        <tr><td>Métriques de test en base</td><td>Absentes ; recalculées ici depuis les modèles sauvegardés</td><td><span class="pill blue">Recalculées</span></td></tr>
+        <tr><td>Artefacts</td><td>39 modèles <code>.keras</code> et 39 × 3 figures (matrice, ROC, perte)</td><td><span class="pill ok">Vérifié</span></td></tr>
+        <tr><td>Concordance validation</td><td>Écart maximal 0,000 entre recalcul et base sur 39/39 runs</td><td><span class="pill ok">Vérifié</span></td></tr>
+        <tr><td>Réentraînement du meilleur</td><td>Test 97,22 % → 98,61 % pour la même configuration</td><td><span class="pill warn">Initialisation non fixée</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="num">5.2</span>Effet du taux d’apprentissage et du découpage</h3>
+  <p>
+    La figure 4 présente les exactitudes de validation (journalisées) et de test (recalculées) pour la
+    grille complète à 15 neurones. À découpage fixe, le taux d’apprentissage a un effet marqué : sur
+    70/15/15, l’exactitude de validation passe de 94,12 % à 0,005 à 98,82 % à 0,05, tandis que le test
+    correspondant varie de 94,19 % à 98,84 %. Un taux trop faible ne converge pas assez en 26 époques ;
+    les taux plus élevés restent proches, avec toutefois des écarts d’un à quelques cas.
+  </p>
+  <p>
+    Le découpage change aussi les scores, mais les ensembles de test ne sont pas les mêmes : un découpage
+    50/25/25 évalue 143 cas, contre 57 pour 80/10/10. Ces scores ne sont donc pas directement comparables.
+    De plus, le test est réutilisé pour départager les ex æquo, ce qui introduit un biais optimiste dans le
+    choix du meilleur modèle. La validation reste la seule mesure de sélection réellement honnête.
+  </p>
+
+  <figure>
+    <img src="figures/fig2_heatmaps.png" alt="Grille exactitude validation et test">
+    <figcaption>
+      <span class="fig-label">Figure 4.</span> Grille 15 neurones : (a) exactitude de validation journalisée
+      dans MLflow ; (b) exactitude de test recalculée à partir des 30 modèles sauvegardés. Les valeurs de
+      test ne figurent pas dans la base MLflow. Chaque cellule est en pourcentage.
+    </figcaption>
+  </figure>
+
+  <div class="table-pair">
+    <div class="table-wrap">
+      <div class="table-caption"><span class="tab-label">Tableau 6a.</span> Effet du découpage (15 neurones, taux 0,1).</div>
+      <table class="data">
+        <thead>
+          <tr><th>Découpage</th><th class="num">Validation</th><th class="num">Test</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>80 / 10 / 10</td><td class="num">98,25 %</td><td class="num">100,00 %</td></tr>
+          <tr><td>75 / 12,5 / 12,5</td><td class="num">100,00 %</td><td class="num">94,44 %</td></tr>
+          <tr><td>70 / 15 / 15</td><td class="num">97,65 %</td><td class="num">98,84 %</td></tr>
+          <tr><td>60 / 20 / 20</td><td class="num">97,37 %</td><td class="num">98,25 %</td></tr>
+          <tr><td>50 / 25 / 25</td><td class="num">99,30 %</td><td class="num">97,90 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <div class="table-caption"><span class="tab-label">Tableau 6b.</span> Effet du taux (15 neurones, 70/15/15).</div>
+      <table class="data">
+        <thead>
+          <tr><th>Taux</th><th class="num">Validation</th><th class="num">Test</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0,5</td><td class="num">96,47 %</td><td class="num">97,67 %</td></tr>
+          <tr><td>0,2</td><td class="num">96,47 %</td><td class="num">98,84 %</td></tr>
+          <tr><td>0,1</td><td class="num">97,65 %</td><td class="num">98,84 %</td></tr>
+          <tr><td>0,05</td><td class="num">98,82 %</td><td class="num">98,84 %</td></tr>
+          <tr><td>0,01</td><td class="num">95,29 %</td><td class="num">97,67 %</td></tr>
+          <tr><td>0,005</td><td class="num">94,12 %</td><td class="num">94,19 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="small" style="margin-top:-5px;">
+    Les valeurs de validation proviennent de la base MLflow ; les valeurs de test sont issues de
+    l’évaluation des modèles sauvegardés sur le découpage correspondant.
+  </p>
+
+  <h3><span class="num">5.3</span>Effet du nombre de neurones cachés</h3>
+  <p>
+    La figure 5 et le tableau 7 montrent que l’exactitude n’est pas monotone en fonction de la largeur de
+    la couche. Sur 70/15/15, 10 et 30 neurones atteignent 98,82 % en validation, tandis que 5, 15 et
+    20 neurones restent à 97,65 %. Sur le test, 5 neurones obtiennent même 100,00 %, alors que 20 neurones
+    ne dépassent pas 97,67 %. Sur 60/20/20, les exactitudes de validation sont presque toutes égales à
+    97,37 %, et le test varie de 97,37 % à 98,25 %.
+  </p>
+  <p>
+    Ces écarts correspondent à un ou deux cas sur des ensembles de 57 à 114 observations et ne désignent
+    aucun optimum robuste. Le choix de 15 neurones vient de l’article de référence et du protocole Taguchi
+    qui l’accompagne [2], non d’une supériorité démontrée sur cette grille.
+  </p>
+
+  <figure>
+    <img src="figures/fig3_neurons.png" alt="Exactitude selon le nombre de neurones cachés">
+    <figcaption>
+      <span class="fig-label">Figure 5.</span> Exactitude de validation (MLflow) et de test (modèles
+      sauvegardés) selon le nombre de neurones cachés, à taux 0,1 : (a) découpage 70/15/15 ;
+      (b) découpage 60/20/20. L’axe vertical est tronqué à 95,5 % pour la lisibilité.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 7.</span> Balayage du nombre de neurones cachés (taux 0,1, 26 époques). Validation d’après MLflow, test recalculé.</div>
+    <table class="data">
+      <thead>
+        <tr>
+          <th class="c">Neurones</th>
+          <th class="num">Val. 70/15/15</th>
+          <th class="num">Test 70/15/15</th>
+          <th class="num">Val. 60/20/20</th>
+          <th class="num">Test 60/20/20</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="c">5</td><td class="num">97,65 %</td><td class="num">100,00 %</td><td class="num">97,37 %</td><td class="num">98,25 %</td></tr>
+        <tr><td class="c">10</td><td class="num">98,82 %</td><td class="num">98,84 %</td><td class="num">97,37 %</td><td class="num">97,37 %</td></tr>
+        <tr><td class="c">15</td><td class="num">97,65 %</td><td class="num">98,84 %</td><td class="num">97,37 %</td><td class="num">98,25 %</td></tr>
+        <tr><td class="c">20</td><td class="num">97,65 %</td><td class="num">97,67 %</td><td class="num">97,37 %</td><td class="num">98,25 %</td></tr>
+        <tr><td class="c">30</td><td class="num">98,82 %</td><td class="num">98,84 %</td><td class="num">98,25 %</td><td class="num">98,25 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="num">5.4</span>Sélection du meilleur modèle et variabilité d’initialisation</h3>
+  <p>
+    Quatre réglages atteignent 100,00 % d’exactitude en validation sur le découpage 75/12,5/12,5
+    (taux 0,5 ; 0,2 ; 0,1 ; 0,05). Le départage par le test désigne le taux 0,05, dont l’exécution
+    initiale obtient 97,22 % sur 72 cas. Le notebook réentraîne ensuite ce réglage et le journalise :
+    ce 39<sup>e</sup> run, nommé <code>n=15_lr=0.05_split=75-12-12</code> (le nom arrondit 12,5 à 12),
+    atteint cette fois <strong>98,61 %</strong> sur le même test, soit un cas d’écart (71/72 contre 70/72).
+  </p>
+  <p>
+    La configuration est identique, les paramètres journalisés aussi ; seule l’initialisation aléatoire
+    des poids, non fixée dans le notebook, diffère. Cet écart d’un cas illustre toute la prudence nécessaire
+    devant les comparaisons de modèles fondées sur un seul entraînement : sur 72 observations, un cas vaut
+    1,39 point d’exactitude.
+  </p>
+
+  <figure class="narrow">
+    <img src="figures/mlflow_ui.png" alt="Capture d’écran de l’interface MLflow">
+    <figcaption>
+      <span class="fig-label">Figure 6.</span> Interface MLflow de l’expérience <code>ANN_Breast_Cancer_WDBC</code> :
+      la barre inférieure indique <em>39 matching runs</em>. Chaque ligne correspond à un run terminé avec
+      son modèle journalisé ; la liste inclut le réentraînement du meilleur réglage.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 6 COMPARAISON ============================== -->
+<section class="sec">
+  <h2><span class="num">6</span>Comparaison avec d’autres classifieurs</h2>
+  <p>
+    Cette analyse complémentaire, absente de la base MLflow, compare le réseau à trois classifieurs
+    classiques par validation croisée stratifiée à 5 plis, répétée sur trois mélanges (graines 0, 1 et 2),
+    soit 15 ajustements par modèle. La standardisation est réajustée dans chaque pli d’entraînement et
+    le seuil de décision reste 0,5. Les réglages sont : régression logistique avec 1 000 itérations
+    maximales ; SVM à noyau RBF avec probabilités calibrées et graine 42 ; forêt aléatoire de 300 arbres
+    avec graine 42 ; RNA scikit-learn à 15 neurones logistiques, SGD de taux 0,1, lots de 16, 26 itérations,
+    sans momentum et avec graine 42.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><span class="tab-label">Tableau 8.</span> Comparaison par validation croisée (moyenne ± écart type sur 15 découpages, en %).</div>
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Modèle</th>
+          <th class="num">Exactitude</th>
+          <th class="num">Précision</th>
+          <th class="num">Rappel</th>
+          <th class="num">Score F1</th>
+          <th class="num">AUC</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Régression logistique</td><td class="num"><strong>97,89 ± 1,35</strong></td><td class="num">98,57 ± 1,43</td><td class="num">95,76 ± 3,47</td><td class="num">97,10 ± 1,90</td><td class="num">99,55 ± 0,53</td></tr>
+        <tr><td>SVM (RBF)</td><td class="num">97,25 ± 0,90</td><td class="num">96,17 ± 2,30</td><td class="num"><strong>96,54 ± 2,58</strong></td><td class="num">96,31 ± 1,24</td><td class="num"><strong>99,56 ± 0,47</strong></td></tr>
+        <tr><td>Forêt aléatoire (300 arbres)</td><td class="num">95,67 ± 1,99</td><td class="num">95,57 ± 3,27</td><td class="num">92,76 ± 3,82</td><td class="num">94,09 ± 2,71</td><td class="num">99,07 ± 0,75</td></tr>
+        <tr><td>RNA (15 neurones)</td><td class="num">97,60 ± 1,48</td><td class="num">98,09 ± 1,92</td><td class="num">95,44 ± 3,16</td><td class="num">96,72 ± 2,04</td><td class="num">99,53 ± 0,50</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small" style="margin-top:-4px;">
+    Note d’audit : la ligne RNA a été recalculée avec le protocole décrit ci-dessus ; elle diffère de la
+    version antérieure du rapport (97,83 ± 1,35 en exactitude), qui n’était pas reproductible avec ces
+    réglages. Les autres lignes sont reproduites à l’identique.
+  </p>
+
+  <figure>
+    <img src="figures/fig6_cv.png" alt="Comparaison des modèles par validation croisée">
+    <figcaption>
+      <span class="fig-label">Figure 7.</span> Exactitude, rappel de la classe maligne et score F1 en
+      validation croisée (moyenne et écart type sur 15 découpages). Les trois métriques sont tracées sur
+      le même axe ; les moustaches représentent la variabilité entre plis.
+    </figcaption>
+  </figure>
+
+  <p>
+    La régression logistique obtient la meilleure exactitude moyenne (97,89 %), devant le RNA (97,60 %),
+    le SVM (97,25 %) et la forêt aléatoire (95,67 %). L’écart entre régression logistique et RNA,
+    0,29 point, est très inférieur à la variabilité entre plis (plus d’un point). Le SVM a le meilleur
+    rappel moyen (96,54 %) et la meilleure AUC (99,56 %), mais là encore les écarts avec le RNA et la
+    régression logistique restent dans le bruit d’échantillonnage. La forêt aléatoire est légèrement en
+    retrait, notamment en rappel (92,76 %).
+  </p>
+  <p>
+    La couche cachée n’apporte donc pas de gain net par rapport à un modèle linéaire sur ce jeu de données.
+    L’exactitude de validation croisée du RNA (97,60 %) est inférieure aux 98,84 % du découpage unique et
+    constitue probablement l’estimation la plus représentative de la performance hors échantillon.
+  </p>
+</section>
+
+<!-- ============================== 7 DISCUSSION ============================== -->
+<section class="sec">
+  <h2><span class="num">7</span>Discussion et limites</h2>
+  <ul>
+    <li><strong>Petits ensembles d’évaluation.</strong> La validation compte 85 cas et le test 86 cas
+      (32 malins). Un seul cas modifie l’exactitude d’environ 1,2 point ; les intervalles de Wilson à 95 %
+      sont larges (93,7 %–99,8 % pour l’exactitude test, 84,3 %–99,5 % pour le rappel malin).</li>
+    <li><strong>Réutilisation du test.</strong> Les 38 configurations sont évaluées sur leur test, et le
+      test sert à départager les ex æquo lors du choix du meilleur modèle. Cette sélection rend les scores
+      finaux optimistes. Un protocole propre sélectionnerait sur la validation puis n’utiliserait le test
+      qu’une fois, ou s’appuierait sur une validation croisée imbriquée.</li>
+    <li><strong>Variabilité d’initialisation.</strong> La graine TensorFlow n’est pas fixée : le même
+      réglage réentraîné passe de 97,22 % à 98,61 % sur le test. Les écarts d’un à quelques cas entre
+      configurations ne peuvent pas être interprétés sans répétitions multiples (moyenne ± écart type,
+      intervalles de confiance).</li>
+    <li><strong>Traçabilité incomplète dans MLflow.</strong> La base journalise correctement les
+      paramètres, les métriques de validation et les artefacts, mais ni les métriques de test, ni les
+      courbes d’apprentissage par époque, ni la graine, ni les versions de bibliothèques. Le contrôle
+      effectué ici comble le manque en réévaluant les modèles sauvegardés ; un suivi complet devrait
+      journaliser explicitement le rôle du test et les conditions de reproductibilité.</li>
+    <li><strong>Un seul jeu de données.</strong> WDBC est un jeu ancien, petit et issu d’un seul
+      établissement. Sans cohorte externe, sans analyse de calibration ni validation prospective, ces
+      résultats ne démontrent pas une aptitude à l’usage clinique.</li>
+    <li><strong>Comparaison non optimisée.</strong> Les modèles de référence et le RNA n’ont pas été
+      réglés finement en validation croisée ; la comparaison mesure surtout un comportement par défaut.
+      Le RNA scikit-learn n’implémente pas exactement la même descente de gradient que Keras, ce qui
+      limite la portée de l’écart observé.</li>
+  </ul>
+
+  <div class="callout warn">
+    <div class="ct">Point de vigilance</div>
+    <p>
+      Les 98,84 % du modèle de référence ne doivent pas être lus comme une performance clinique ni comme
+      une supériorité sur les autres modèles. Ils décrivent un découpage unique de 86 cas, avec un seul
+      faux négatif, sur un jeu de données standardisé et sans validation externe.
+    </p>
+  </div>
+</section>
+
+<!-- ============================== 8 CONCLUSION ============================== -->
+<section class="sec">
+  <h2><span class="num">8</span>Conclusion</h2>
+  <p>
+    Un réseau compact de 497 paramètres sépare efficacement les tumeurs bénignes et malignes de WDBC,
+    avec 98,84 % d’exactitude sur le test du découpage de référence (85 cas sur 86), aucun faux positif
+    et un faux négatif. La chaîne de traitement est cohérente : découpage stratifié, standardisation
+    ajustée sur l’entraînement seul, suivi MLflow et modèles sauvegardés.
+  </p>
+  <p>
+    L’audit de MLflow confirme 39 runs terminés, soit 38 configurations uniques et un réentraînement du
+    meilleur réglage, avec une concordance parfaite des métriques de validation recalculées. Les métriques
+    de test, absentes de la base, ont été reconstituées à partir des modèles sauvegardés. La grille montre
+    une sensibilité réelle au taux d’apprentissage et au découpage, mais aucun optimum robuste pour le
+    nombre de neurones ; le réentraînement du meilleur réglage illustre la variabilité due à
+    l’initialisation. En validation croisée, le réseau (97,60 %) ne dépasse pas la régression logistique
+    (97,89 %) de manière significative.
+  </p>
+  <p>
+    La conclusion responsable est donc étroite : le réseau est performant sur ce banc d’essai et sous ce
+    protocole, mais ces données ne justifient pas un gain net par rapport à un modèle linéaire, encore
+    moins une utilisation clinique. Les prolongements utiles sont une validation croisée imbriquée avec
+    répétitions, une évaluation sur cohorte externe, l’analyse de calibration et un journal MLflow complet
+    incluant graine, versions et rôle explicite du test.
+  </p>
+</section>
+
+<!-- ============================== RÉFÉRENCES ============================== -->
+<section class="sec">
+  <h2>Références</h2>
+  <ol class="refs">
+    <li>Wolberg, W., Mangasarian, O., Street, N. &amp; Street, W. <em>Breast Cancer Wisconsin (Diagnostic)</em>. UCI Machine Learning Repository.</li>
+    <li>Rahman, M. A., Muniyandi, R. C., Albashish, D., Rahman, M. M. &amp; Usman, O. L. (2021). Artificial neural network with Taguchi method for robust classification model to improve classification accuracy of breast cancer. <em>PeerJ Computer Science</em>, 7:e344. DOI : 10.7717/peerj-cs.344.</li>
+    <li>Street, W. N., Wolberg, W. H. &amp; Mangasarian, O. L. (1993). Nuclear feature extraction for breast tumor diagnosis. <em>Proc. SPIE</em>, 1905.</li>
+    <li>Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. <em>Journal of Machine Learning Research</em>, 12, 2825–2830.</li>
+    <li>Abadi, M. et al. (2016). TensorFlow: A System for Large-Scale Machine Learning. <em>Proceedings of OSDI</em>.</li>
+    <li>Zaharia, M. et al. (2018). Accelerating the Machine Learning Lifecycle with MLflow. <em>IEEE Data Engineering Bulletin</em>, 41(4), 39–45.</li>
+  </ol>
+</section>
+
+<!-- ============================== ANNEXES ============================== -->
+<section class="sec">
+  <h2>Annexe A — Code principal</h2>
+  <p class="small">
+    Version condensée du notebook de référence : découpage, standardisation, construction et entraînement
+    du réseau. Le code complet figure dans <code>notebooks/Projet_MachineLearning.ipynb</code> et
+    <code>notebooks/ann-breast-cancer-version-2.ipynb</code>.
+  </p>
+  <pre class="code">X_train, X_temp, y_train, y_temp = train_test_split(
+    X, y, test_size=0.30, random_state=42, stratify=y)
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.50, random_state=42, stratify=y_temp)
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_val_scaled = scaler.transform(X_val)
+X_test_scaled = scaler.transform(X_test)
+
+model = Sequential([
+    Dense(15, activation="sigmoid", input_shape=(30,)),
+    Dense(2, activation="softmax"),
+])
+model.compile(optimizer=tf.keras.optimizers.SGD(learning_rate=0.1),
+              loss="sparse_categorical_crossentropy",
+              metrics=["accuracy"])
+history = model.fit(X_train_scaled, y_train,
+    validation_data=(X_val_scaled, y_val),
+    epochs=26, batch_size=16)</pre>
+
+  <h2 style="margin-top:7mm;">Annexe B — Reproductibilité et artefacts</h2>
+  <p>
+    Le dépôt <code>ann-breast-cancer</code> contient la base <code>mlflow.db</code> et les artefacts
+    <code>mlartifacts/</code> utilisés pour toutes les vérifications. Le script
+    <code>report/build_assets.py</code> recharge les 39 modèles, reconstitue les découpages, recalcule
+    les métriques de validation et de test, refait la validation croisée et génère les figures ainsi que
+    <code>report/metrics.json</code>. Le rapport HTML est ensuite imprimé en PDF au format A4.
+  </p>
+  <div class="callout">
+    <div class="ct">Sources de vérité</div>
+    <p>
+      Base : <code>mlflow.db</code> (39 runs, 195 métriques, 39 modèles) · Notebooks :
+      <code>notebooks/Projet_MachineLearning.ipynb</code> et
+      <code>notebooks/ann-breast-cancer-version-2.ipynb</code> · Suivi :
+      <code>src/tracking.py</code> · Audit : <code>report/build_assets.py</code> et
+      <code>report/metrics.json</code>.
+    </p>
+  </div>
+</section>
+
+</body>
+</html>
